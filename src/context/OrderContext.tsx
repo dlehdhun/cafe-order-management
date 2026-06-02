@@ -7,6 +7,8 @@ type OrderProviderProps = {
 }
 
 const ORDER_STORAGE_KEY = 'cafe-order-management:orders'
+const ORDER_EXPIRATION_MS = 2 * 60 * 60 * 1000
+const ORDER_CLEANUP_INTERVAL_MS = 60 * 1000
 const orderStatuses: OrderStatus[] = [
   '접수 완료',
   '제조 중',
@@ -44,6 +46,20 @@ function isOrder(order: unknown): order is Order {
   )
 }
 
+function isActiveOrder(order: Order, now = Date.now()) {
+  const createdTime = Date.parse(order.createdAt)
+
+  if (Number.isNaN(createdTime)) {
+    return false
+  }
+
+  return now - createdTime < ORDER_EXPIRATION_MS
+}
+
+function getActiveOrders(orders: Order[], now = Date.now()) {
+  return orders.filter((order) => isActiveOrder(order, now))
+}
+
 function loadStoredOrders() {
   if (typeof window === 'undefined') {
     return []
@@ -62,7 +78,7 @@ function loadStoredOrders() {
       return []
     }
 
-    return parsedOrders.filter(isOrder)
+    return getActiveOrders(parsedOrders.filter(isOrder))
   } catch {
     return []
   }
@@ -77,12 +93,37 @@ export function OrderProvider({ children }: OrderProviderProps) {
   const nextOrderId = useRef(getNextOrderId(orders))
 
   useEffect(() => {
+    nextOrderId.current = getNextOrderId(orders)
+  }, [orders])
+
+  useEffect(() => {
     try {
       window.localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(orders))
     } catch {
       // Keep the app usable even when storage is unavailable or full.
     }
   }, [orders])
+
+  useEffect(() => {
+    const cleanupExpiredOrders = () => {
+      setOrders((prevOrders) => {
+        const activeOrders = getActiveOrders(prevOrders)
+
+        return activeOrders.length === prevOrders.length
+          ? prevOrders
+          : activeOrders
+      })
+    }
+
+    const intervalId = window.setInterval(
+      cleanupExpiredOrders,
+      ORDER_CLEANUP_INTERVAL_MS,
+    )
+
+    return () => {
+      window.clearInterval(intervalId)
+    }
+  }, [])
 
   const addOrder = (orderItems: OrderCreateItem[]) => {
     const items = orderItems.map(({ menuItem, quantity }) => ({

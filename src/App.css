@@ -491,10 +491,74 @@
   color: #2563eb;
 }
 
+.admin-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 12px;
+  margin: 32px 0 16px;
+}
+
+.admin-summary-card {
+  min-height: 92px;
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid #d9e1e8;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+}
+
+.admin-summary-card span {
+  color: #64748b;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.admin-summary-card strong {
+  color: #172033;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.admin-filter-section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.admin-filter-tab {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  color: #475569;
+  font-weight: 800;
+  border: 1px solid #d9e1e8;
+  border-radius: 6px;
+  background: #ffffff;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s,
+    color 0.2s;
+}
+
+.admin-filter-tab:hover,
+.admin-filter-tab.is-active {
+  color: #ffffff;
+  border-color: #2563eb;
+  background: #2563eb;
+}
+
 .admin-order-list {
   display: grid;
   gap: 16px;
-  margin-top: 36px;
+  margin-top: 24px;
 }
 
 .admin-order-item {
@@ -939,6 +1003,7 @@
 }
 
 .admin-page .admin-order-item,
+.admin-page .admin-summary-card,
 .admin-page .empty-state {
   border-color: #b99570;
   background: #fff8ef;
@@ -950,12 +1015,14 @@
 }
 
 .admin-page .admin-order-heading h2,
+.admin-page .admin-summary-card strong,
 .admin-page .admin-order-menu-list span,
 .admin-page .admin-order-meta dd,
 .admin-page .empty-state h2 {
   color: #2f241a;
 }
 
+.admin-page .admin-summary-card span,
 .admin-page .admin-order-menu-list strong,
 .admin-page .admin-order-meta dt,
 .admin-page .empty-state p {
@@ -995,6 +1062,20 @@
   background: #5a3a24;
 }
 
+.admin-page .admin-filter-tab {
+  color: #5a3a24;
+  border-color: #8f6846;
+  background: #fff8ef;
+}
+
+.admin-page .admin-filter-tab:hover,
+.admin-page .admin-filter-tab.is-active {
+  color: #fff8ef;
+  border-color: #5a3a24;
+  background: #5a3a24;
+  box-shadow: 0 10px 18px rgba(90, 58, 36, 0.18);
+}
+
 .admin-page .status-received {
   color: #5a3a24;
   background: #d7c2a7;
@@ -1020,6 +1101,7 @@
 .primary-link:focus-visible,
 .secondary-link:focus-visible,
 .primary-button:focus-visible,
+.admin-filter-tab:focus-visible,
 .menu-card:focus-visible,
 .quantity-button:focus-visible,
 .remove-button:focus-visible,
@@ -1050,6 +1132,7 @@
 .order-detail-page .secondary-link:focus-visible,
 .lookup-page .primary-button:focus-visible,
 .lookup-page .lookup-form input:focus-visible,
+.admin-page .admin-filter-tab:focus-visible,
 .admin-page .primary-button:focus-visible,
 .admin-page .secondary-link:focus-visible,
 .error-page .primary-link:focus-visible {
@@ -1160,6 +1243,15 @@
 
   .admin-order-meta {
     grid-template-columns: 1fr;
+  }
+
+  .admin-filter-section {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-filter-tab {
+    width: 100%;
   }
 
   .admin-order-actions a,

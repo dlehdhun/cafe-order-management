@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import MenuCard from '../components/MenuCard'
 import { useOrderContext } from '../context/useOrderContext'
@@ -10,10 +10,97 @@ type SelectedOrderItem = {
   quantity: number
 }
 
+type StoredSelectedItem = {
+  menuId: number
+  quantity: number
+}
+
+const SELECTED_ITEMS_STORAGE_KEY = 'cafe-order-management:selected-items'
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function isStoredSelectedItem(item: unknown): item is StoredSelectedItem {
+  return (
+    isRecord(item) &&
+    typeof item.menuId === 'number' &&
+    Number.isInteger(item.menuId) &&
+    typeof item.quantity === 'number' &&
+    Number.isInteger(item.quantity) &&
+    item.quantity > 0
+  )
+}
+
+function loadStoredSelectedItems() {
+  if (typeof window === 'undefined') {
+    return []
+  }
+
+  try {
+    const storedItems = window.localStorage.getItem(SELECTED_ITEMS_STORAGE_KEY)
+
+    if (!storedItems) {
+      return []
+    }
+
+    const parsedItems: unknown = JSON.parse(storedItems)
+
+    if (!Array.isArray(parsedItems)) {
+      return []
+    }
+
+    return parsedItems.reduce<SelectedOrderItem[]>((selectedItems, item) => {
+      if (!isStoredSelectedItem(item)) {
+        return selectedItems
+      }
+
+      const menuItem = menuList.find((menu) => menu.id === item.menuId)
+      const isAlreadySelected = selectedItems.some(
+        (selectedItem) => selectedItem.menuItem.id === item.menuId,
+      )
+
+      if (!menuItem || isAlreadySelected) {
+        return selectedItems
+      }
+
+      return [...selectedItems, { menuItem, quantity: item.quantity }]
+    }, [])
+  } catch {
+    return []
+  }
+}
+
+function saveSelectedItems(selectedItems: SelectedOrderItem[]) {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  const storedItems: StoredSelectedItem[] = selectedItems.map((item) => ({
+    menuId: item.menuItem.id,
+    quantity: item.quantity,
+  }))
+
+  try {
+    window.localStorage.setItem(
+      SELECTED_ITEMS_STORAGE_KEY,
+      JSON.stringify(storedItems),
+    )
+  } catch {
+    // Keep menu selection usable even when storage is unavailable or full.
+  }
+}
+
 function MenuPage() {
-  const [selectedItems, setSelectedItems] = useState<SelectedOrderItem[]>([])
+  const [selectedItems, setSelectedItems] = useState<SelectedOrderItem[]>(() =>
+    loadStoredSelectedItems(),
+  )
   const { addOrder } = useOrderContext()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    saveSelectedItems(selectedItems)
+  }, [selectedItems])
 
   const totalPrice = selectedItems.reduce(
     (total, item) => total + item.menuItem.price * item.quantity,
@@ -64,6 +151,8 @@ function MenuPage() {
     }
 
     const order = addOrder(selectedItems)
+    setSelectedItems([])
+    saveSelectedItems([])
     navigate(`/order/${order.id}`)
   }
 
