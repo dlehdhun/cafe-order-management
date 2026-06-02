@@ -1,0 +1,158 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import MenuCard from '../components/MenuCard'
+import { useOrderContext } from '../context/useOrderContext'
+import { menuList } from '../data/menuList'
+import type { MenuItem } from '../types/menu'
+
+type SelectedOrderItem = {
+  menuItem: MenuItem
+  quantity: number
+}
+
+function MenuPage() {
+  const [selectedItems, setSelectedItems] = useState<SelectedOrderItem[]>([])
+  const { addOrder } = useOrderContext()
+  const navigate = useNavigate()
+
+  const totalPrice = selectedItems.reduce(
+    (total, item) => total + item.menuItem.price * item.quantity,
+    0,
+  )
+
+  const toggleMenu = (menuItem: MenuItem) => {
+    setSelectedItems((prevItems) => {
+      const exists = prevItems.some((item) => item.menuItem.id === menuItem.id)
+
+      if (exists) {
+        return prevItems.filter((item) => item.menuItem.id !== menuItem.id)
+      }
+
+      return [...prevItems, { menuItem, quantity: 1 }]
+    })
+  }
+
+  const increaseQuantity = (menuId: number) => {
+    setSelectedItems((prevItems) =>
+      prevItems.map((item) =>
+        item.menuItem.id === menuId
+          ? { ...item, quantity: item.quantity + 1 }
+          : item,
+      ),
+    )
+  }
+
+  const decreaseQuantity = (menuId: number) => {
+    setSelectedItems((prevItems) =>
+      prevItems.map((item) =>
+        item.menuItem.id === menuId
+          ? { ...item, quantity: Math.max(1, item.quantity - 1) }
+          : item,
+      ),
+    )
+  }
+
+  const removeItem = (menuId: number) => {
+    setSelectedItems((prevItems) =>
+      prevItems.filter((item) => item.menuItem.id !== menuId),
+    )
+  }
+
+  const handleOrder = () => {
+    if (selectedItems.length === 0) {
+      return
+    }
+
+    const order = addOrder(selectedItems)
+    navigate(`/order/${order.id}`)
+  }
+
+  return (
+    <main className="page menu-page">
+      <p className="page-kicker">Menu</p>
+      <h1>메뉴 선택</h1>
+      <p className="page-description">
+        원하는 메뉴를 여러 개 선택하고 수량을 조정한 뒤 주문할 수 있습니다.
+      </p>
+
+      <section className="menu-grid" aria-label="메뉴 목록">
+        {menuList.map((menuItem) => (
+          <MenuCard
+            key={menuItem.id}
+            menuItem={menuItem}
+            isSelected={selectedItems.some(
+              (item) => item.menuItem.id === menuItem.id,
+            )}
+            onSelect={toggleMenu}
+          />
+        ))}
+      </section>
+
+      <section className="order-panel" aria-label="선택한 메뉴 목록">
+        <div className="order-panel-header">
+          <div>
+            <span className="order-panel-label">선택한 메뉴</span>
+            <strong>{selectedItems.length}개 메뉴</strong>
+          </div>
+          <span className="order-panel-total">
+            {totalPrice.toLocaleString('ko-KR')}원
+          </span>
+        </div>
+
+        {selectedItems.length > 0 ? (
+          <ul className="selected-menu-list">
+            {selectedItems.map((item) => (
+              <li key={item.menuItem.id} className="selected-menu-item">
+                <div>
+                  <strong>{item.menuItem.name}</strong>
+                  <span>{item.menuItem.price.toLocaleString('ko-KR')}원</span>
+                </div>
+
+                <div className="quantity-control">
+                  <button
+                    type="button"
+                    className="quantity-button"
+                    disabled={item.quantity === 1}
+                    aria-label={`${item.menuItem.name} 수량 줄이기`}
+                    onClick={() => decreaseQuantity(item.menuItem.id)}
+                  >
+                    -
+                  </button>
+                  <span>{item.quantity}</span>
+                  <button
+                    type="button"
+                    className="quantity-button"
+                    aria-label={`${item.menuItem.name} 수량 늘리기`}
+                    onClick={() => increaseQuantity(item.menuItem.id)}
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
+                    className="remove-button"
+                    onClick={() => removeItem(item.menuItem.id)}
+                  >
+                    삭제
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="empty-selected-menu">선택한 메뉴가 없습니다.</p>
+        )}
+
+        <button
+          type="button"
+          className="primary-button"
+          disabled={selectedItems.length === 0}
+          onClick={handleOrder}
+        >
+          주문하기
+        </button>
+      </section>
+    </main>
+  )
+}
+
+export default MenuPage
